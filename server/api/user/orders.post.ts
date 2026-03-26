@@ -2,6 +2,7 @@ import { User, Product, Order, VipLevel } from '../../models'
 import { connectMongoDB } from '../../utils/mongodb'
 import { authenticateUser } from '../../utils/middleware'
 import mongoose from 'mongoose'
+import { defineEventHandler, readBody, createError } from 'h3'
 
 export default defineEventHandler(async (event) => {
   try {

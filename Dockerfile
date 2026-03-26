@@ -19,7 +19,7 @@ FROM node:18-alpine AS runner
 WORKDIR /app
 
 # Copy build output + deps
-COPY --from=builder /app/.output ./ .
+COPY --from=builder /app/.output ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
 
