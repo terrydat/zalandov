@@ -66,8 +66,7 @@ const UserSchema = new Schema<IUser>(
     },
     balance: {
       type: Number,
-      default: 0,
-      min: 0
+      default: 0
     },
     level: {
       type: Schema.Types.ObjectId,

@@ -1,6 +1,8 @@
 import { Transaction, User } from '../../../models'
 import { connectMongoDB } from '../../../utils/mongodb'
 import { requireAdmin } from '../../../utils/middleware'
+import { updateWaitingDepositOrders } from '../../../utils/updateWaitingDepositOrders'
+import { defineEventHandler, getMethod, createError, getRouterParam, readBody } from 'h3'
 
 export default defineEventHandler(async (event) => {
   // Chỉ chấp nhận PUT request
@@ -106,6 +108,9 @@ export default defineEventHandler(async (event) => {
         if (user) {
           user.balance += transaction.amount
           await user.save()
+
+          // Check và update waiting_deposit orders
+          await updateWaitingDepositOrders(user._id)
         }
       } else if (status === 'rejected' && oldStatus === 'approved') {
         // Trừ lại số dư khi reject sau khi approve

@@ -110,42 +110,41 @@ onMounted(() => {
 }
 
 .modal-content {
-  background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
-  border-radius: 12px;
-  max-width: 480px;
-  width: 85%;
-  max-height: 85vh;
-  overflow-y: auto;
+  background: #2c3e50;
+  color: #ecf0f1;
+  border-radius: 10px;
+  padding: 2rem;
+  width: 95%; /* Điều chỉnh lại chiều rộng */
+  max-width: 500px; /* Giảm max-width */
   position: relative;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9);
-  animation: slideUp 0.4s ease;
+  animation: slideIn 0.3s ease;
+  box-sizing: border-box; /* Đảm bảo padding không làm tăng width */
+  max-height: 90vh; /* Thêm chiều cao tối đa và scroll */
+  overflow-y: auto;
 }
 
-@keyframes slideUp {
+@keyframes slideIn {
   from {
+    transform: translateY(-30px);
     opacity: 0;
-    transform: translateY(30px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
+    opacity: 1;
   }
 }
 
 .close-btn {
   position: absolute;
-  top: 20px;
-  right: 20px;
+  top: 1rem;
+  right: 1rem;
   background: none;
   border: none;
+  color: #ecf0f1;
+  font-size: 1.5rem;
+  cursor: pointer;
   width: 32px;
   height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: #999;
-  transition: all 0.2s ease;
   z-index: 10;
   border-radius: 50%;
 }
@@ -161,66 +160,51 @@ onMounted(() => {
 }
 
 .modal-body {
-  padding: 40px;
-}
-
-.header-section {
-  margin-bottom: 30px;
   text-align: center;
 }
 
+.header-section {
+  margin-bottom: 1.5rem;
+}
+
 .brand-name {
-  color: #ff9900;
-  font-size: 32px;
-  font-weight: 700;
+  font-size: 2.5rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 2px;
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 .brand-subtitle {
-  color: #999;
-  font-size: 14px;
-  margin: 5px 0 0 0;
-  font-weight: 500;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #95a5a6;
+  margin: 0;
 }
 
-.content-section {
-  margin-bottom: 30px;
+.content-section, .feature-section {
+  text-align: left;
 }
 
 .intro-text {
-  color: #bbb;
-  font-size: 14px;
-  line-height: 1.6;
-  margin: 0;
-}
-
-.feature-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  color: #bdc3c7;
+  margin-bottom: 2rem;
 }
 
 .feature-item {
-  padding: 15px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
-  border-left: 3px solid #ff9900;
+  margin-bottom: 1.5rem;
 }
 
 .feature-title {
-  color: #fff;
-  font-size: 16px;
-  font-weight: 600;
-  margin: 0 0 8px 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 1.2rem;
+  color: #3498db;
+  margin-bottom: 0.5rem;
 }
 
 .feature-text {
-  color: #aaa;
-  font-size: 13px;
+  color: #bdc3c7;
   line-height: 1.6;
-  margin: 0;
 }
 
 /* Scrollbar styling */

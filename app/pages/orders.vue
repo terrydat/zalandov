@@ -69,7 +69,7 @@
                       :disabled="confirmingId === order.id"
                       @click="onConfirmOrder(order)"
                     >
-                      {{ confirmingId === order.id ? 'Đang xử lý...' : 'Xác nhận' }}
+                      {{ confirmingId === order.id ? 'Đang xử lý...' : 'Gửi hàng ngay' }}
                     </button>
                   </div>
                   <div class="order-amount-profit">
@@ -102,7 +102,7 @@ const confirmingId = ref<string | null>(null)
 
 const filters = [
   { label: 'Tất cả', value: '' },
-  { label: 'Đang xử lý', value: 'pending' },
+  { label: 'Chờ nạp tiền', value: 'waiting_deposit' },
   { label: 'Hoàn thành', value: 'approved' },
   { label: 'Từ chối', value: 'rejected' }
 ]
@@ -168,32 +168,43 @@ const getStatusText = (status: string) => {
     pending: 'Đang xử lý',
     approved: 'Hoàn thành',
     rejected: 'Từ chối',
-    cancelled: 'Hủy'
+    cancelled: 'Hủy',
+    waiting_deposit: 'Chờ nạp tiền'
   }
   return statusMap[status] || status
 }
 
-const isPendingOrder = (order: any) => String(order?.status || '').toLowerCase() === 'pending'
+const isPendingOrder = (order: any) => {
+  const status = String(order?.status || '').toLowerCase();
+  return status === 'pending' || status === 'waiting_deposit';
+}
 
 const onConfirmOrder = async (order: any) => {
-  if (!isPendingOrder(order)) return
-  confirmingId.value = order.id
+  if (!isPendingOrder(order)) return;
+  confirmingId.value = order.id;
   try {
     const res = await $fetch(`/api/user/orders/${order.id}/confirm`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${useCookie('auth-token').value}`
+    }) as { success?: boolean; message?: string; data?: any };
+
+    // **LOGIC ĐÚNG:**
+    // Hiển thị bất kỳ thông báo nào từ API trả về
+    if (res?.message) {
+      const newStatus = res.data?.status;
+      if (newStatus === 'waiting_deposit') {
+        toast.info(res.message); // Dùng màu xanh dương cho thông báo "chờ"
+      } else {
+        toast.success(res.message); // Dùng màu xanh lá cho "thành công"
       }
-    }) as { success?: boolean; message?: string; data?: { commissionAdded?: number; newBalance?: number } }
-    if (res?.success) {
-      toast.success('Xác nhận thành công')
-      await fetchOrders()
     }
+    await fetchOrders(); // Luôn tải lại danh sách
+    
   } catch (err: any) {
-    const msg = err?.data?.message || err?.message || 'Không thể xác nhận đơn hàng'
-    toast.error(msg)
+    // Bắt lỗi thực sự từ server (vd: số dư âm không cho tạo đơn mới)
+    const msg = err?.data?.message || err?.message || 'Có lỗi xảy ra';
+    toast.error(msg);
   } finally {
-    confirmingId.value = null
+    confirmingId.value = null;
   }
 }
 
@@ -489,24 +500,35 @@ onMounted(() => {
 }
 
 .status-button {
-  padding: 0.5rem 1rem;
   border: none;
   border-radius: 6px;
-  font-size: 0.85rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  cursor: default;
-  background: #00796B;
-  color: white;
+  text-transform: capitalize;
+  min-width: 90px;
+  text-align: center;
 }
 
 .status-button.pending {
-  background: rgba(255, 152, 0, 0.8);
+  background-color: #4a5568; /* Gray */
   color: white;
 }
 
-.status-button.rejected {
-  background: rgba(244, 67, 54, 0.8);
+.status-button.approved {
+  background-color: #38a169; /* Green */
   color: white;
+}
+
+.status-button.rejected,
+.status-button.cancelled {
+  background-color: #e53e3e; /* Red */
+  color: white;
+}
+
+.status-button.waiting_deposit {
+  background-color: #ddb44f; /* Yellow */
+  color: #1a202c; /* Dark text for better contrast */
 }
 
 .order-timestamp {

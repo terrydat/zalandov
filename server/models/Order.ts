@@ -6,7 +6,7 @@ export interface IOrder extends Document {
   productName: string
   productPrice: number
   commission: number // Hoa hồng từ level
-  status: 'pending' | 'approved' | 'rejected' | 'cancelled'
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'waiting_deposit'
   note?: string
   processedBy?: mongoose.Types.ObjectId
   processedAt?: Date
@@ -45,7 +45,7 @@ const OrderSchema = new Schema<IOrder>(
     },
     status: {
       type: String,
-      enum: ['pending', 'approved', 'rejected', 'cancelled'],
+      enum: ['pending', 'approved', 'rejected', 'cancelled', 'waiting_deposit'],
       default: 'pending',
       index: true
     },

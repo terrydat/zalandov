@@ -32,6 +32,14 @@ export default defineEventHandler(async (event) => {
       })
     }
 
+    // **SỬA LẠI DỨT ĐIỂM:** Chặn tạo đơn hàng nếu số dư đang âm.
+    if (user.balance < 0) {
+      throw createError({
+        statusCode: 400, // Bad Request
+        message: 'Số dư của bạn đang âm. Vui lòng nạp tiền để tạo đơn hàng mới.'
+      })
+    }
+
     // Tìm sản phẩm
     const product = await Product.findById(productId)
     if (!product) {
@@ -109,42 +117,30 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // Kiểm tra số dư - cần có số dư >= giá sản phẩm để đặt hàng
-    if (user.balance < product.price) {
-      throw createError({
-        statusCode: 400,
-        message: `Số dư không đủ. Bạn cần ${product.price.toLocaleString('en-US')} $ để đặt hàng này`
-      })
-    }
-
     // Tính lợi nhuận: commission luôn là % giá đơn
     const commissionPercent = (productLevel as any)?.commission ?? 0
     const commission = Math.round((product.price * commissionPercent / 100) * 100) / 100
 
-    // Cộng hoa hồng vào số dư (không trừ tiền sản phẩm)
-    user.balance = (user.balance || 0) + commission
-    await user.save()
-
-    // Tạo đơn hàng
+    // Tạo đơn hàng với trạng thái pending
     const order = await Order.create({
       userId: user._id,
       productId: product._id,
       productName: product.name,
       productPrice: product.price,
       commission: commission,
-      status: 'approved'
+      status: 'pending' // Luôn là pending khi tạo
     })
 
     return {
       success: true,
-      message: 'Đặt hàng thành công',
+      message: 'Tạo đơn hàng thành công, vui lòng xác nhận để gửi hàng.',
       data: {
         orderId: (order as any)._id.toString(),
         productName: product.name,
         productPrice: product.price,
         commission: commission,
-        status: 'approved',
-        newBalance: user.balance
+        status: 'pending',
+        currentBalance: user.balance // Trả về số dư hiện tại
       }
     }
   } catch (error: any) {

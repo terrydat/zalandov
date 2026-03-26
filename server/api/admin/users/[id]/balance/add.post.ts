@@ -1,6 +1,8 @@
 import { User, Transaction } from '../../../../../models'
 import { connectMongoDB } from '../../../../../utils/mongodb'
 import { requireAdmin, authenticateUser } from '../../../../../utils/middleware'
+import { updateWaitingDepositOrders } from '../../../../../utils/updateWaitingDepositOrders'
+import { defineEventHandler, createError, getRouterParam, readBody } from 'h3'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -44,6 +46,9 @@ export default defineEventHandler(async (event) => {
     // Cộng thêm số tiền vào số dư
     user.balance = (user.balance || 0) + amount
     await user.save()
+
+    // Check và update waiting_deposit orders
+    await updateWaitingDepositOrders(user._id)
 
     // Tạo transaction với trạng thái approved (vì admin đã xử lý)
     const transaction = new Transaction({

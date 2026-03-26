@@ -1,11 +1,14 @@
+/// <reference types="nuxt" />
 import { Order, User, Product, VipLevel } from '../../../../models'
 import { connectMongoDB } from '../../../../utils/mongodb'
 import { authenticateUser } from '../../../../utils/middleware'
 import mongoose from 'mongoose'
+import { defineEventHandler, getMethod, createError, getRouterParam } from 'h3'
 
 /**
- * User xác nhận đơn hàng (chỉ đơn pending của chính mình).
- * Kiểm tra số dư >= giá đơn hàng; nếu không đủ thì trả lỗi. Nếu đủ thì cộng hoa hồng vào balance và chuyển đơn sang approved.
+ * User gửi hàng ngay (confirm order)
+ * - Nếu số dư >= giá đơn hàng: approved + trừ tiền + cộng hoa hồng
+ * - Nếu số dư < giá đơn hàng: waiting_deposit
  */
 export default defineEventHandler(async (event) => {
   if (getMethod(event) !== 'POST') {
@@ -43,10 +46,11 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    if (order.status !== 'pending') {
+    // **SỬA LẠI LOGIC:** Chỉ cho phép "Gửi hàng" từ 'pending' hoặc 'waiting_deposit'
+    if (order.status !== 'pending' && order.status !== 'waiting_deposit') {
       throw createError({
         statusCode: 400,
-        message: 'Chỉ có thể xác nhận đơn hàng đang chờ xử lý'
+        message: 'Không thể gửi hàng từ trạng thái hiện tại.'
       })
     }
 
@@ -58,43 +62,57 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // Kiểm tra số dư: phải đủ để xác nhận đơn (>= giá đơn hàng)
     const currentBalance = user.balance ?? 0
-    const orderPrice = (order as any).productPrice ?? 0
-    if (currentBalance < orderPrice) {
-      throw createError({
-        statusCode: 400,
-        message: orderPrice > 0
-          ? `Số dư không đủ để xác nhận đơn hàng. Bạn cần ít nhất ${orderPrice.toLocaleString('vi-VN')} $ (giá đơn hàng). Số dư hiện tại: ${currentBalance.toLocaleString('vi-VN')} $.`
-          : 'Số dư không đủ để xác nhận đơn hàng'
-      })
-    }
+    const orderPrice = order.productPrice ?? 0
+    const commission = order.commission ?? 0
 
-    // Tính lại lợi nhuận theo % level khi submit order
-    const product = await Product.findById((order as any).productId).lean()
-    const level = product?.levelId
-      ? await VipLevel.findById(product.levelId).lean()
-      : null
-    const commissionPercent = (level as any)?.commission ?? 0
-    const commission = Math.round((orderPrice * commissionPercent / 100) * 100) / 100
+    // Xử lý dựa trên trạng thái hiện tại của đơn hàng
+    if (order.status === 'pending') {
+      // Lần đầu gửi hàng: Trừ tiền, cho phép số dư âm
+      user.balance = currentBalance - orderPrice + commission
+      await user.save()
 
-    user.balance = currentBalance + commission
-    await user.save()
+      // Dựa vào số dư MỚI để quyết định trạng thái tiếp theo
+      if (user.balance < 0) {
+        order.status = 'waiting_deposit'
+        await order.save()
 
-    order.status = 'approved'
-    ;(order as any).commission = commission
-    order.processedAt = new Date()
-    order.processedBy = new mongoose.Types.ObjectId(authUser.userId)
-    await order.save()
+        return {
+          success: true,
+          message: 'Số dư không đủ, hãy nạp thêm tiền để hoàn tất đơn hàng',
+          data: { status: 'waiting_deposit', newBalance: user.balance },
+        }
+      } else {
+        order.status = 'approved'
+        order.processedAt = new Date()
+        await order.save()
 
-    return {
-      success: true,
-      message: 'Xác nhận đơn hàng thành công. Hoa hồng đã được cộng vào số dư.',
-      data: {
-        orderId: (order._id as mongoose.Types.ObjectId).toString(),
-        status: order.status,
-        commissionAdded: commission,
-        newBalance: user.balance
+        return {
+          success: true,
+          message: 'Gửi hàng thành công. Hoa hồng đã được cộng vào số dư.',
+          data: { status: 'approved', newBalance: user.balance },
+        }
+      }
+    } else { // order.status === 'waiting_deposit'
+      // Người dùng nhấn "Gửi hàng ngay" lần nữa khi đang chờ nạp.
+      // Chỉ kiểm tra lại số dư, KHÔNG trừ tiền lần nữa.
+      if (user.balance < 0) {
+        // Nếu số dư vẫn âm, báo lỗi theo yêu cầu
+        throw createError({
+          statusCode: 400,
+          message: 'Vui lòng nạp tiền để hoàn thành đơn hàng',
+        })
+      } else {
+        // Số dư đã dương, duyệt đơn hàng (phòng trường hợp process tự động lỗi)
+        order.status = 'approved'
+        order.processedAt = new Date()
+        await order.save()
+
+        return {
+          success: true,
+          message: 'Đơn hàng đã được hoàn thành.',
+          data: { status: 'approved', newBalance: user.balance },
+        }
       }
     }
   } catch (error: any) {
@@ -102,7 +120,7 @@ export default defineEventHandler(async (event) => {
     console.error('Confirm order error:', error)
     throw createError({
       statusCode: 500,
-      message: error.message || 'Có lỗi xảy ra khi xác nhận đơn hàng'
+      message: error.message || 'Có lỗi xảy ra khi gửi hàng'
     })
   }
 })
