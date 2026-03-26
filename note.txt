@@ -1,0 +1,14 @@
+export UPLOAD_DIR=/var/www/zalandov/uploads
+location /uploads/ {
+    alias /var/www/zalandov/uploads/;
+}
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_cache_bypass $http_upgrade;
+}
+
+location /nuxt/ {
+    alias /var/www/zalandov/.output/;
+}

@@ -1,0 +1,28 @@
+
+
+html, body {
+  font-size: 16px;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Roboto', sans-serif;
+}
+
+/* CSS chỉ áp dụng cho giao diện người dùng */
+.user-layout {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Roboto', sans-serif;
+  background-image: url('~/assets/images/bg.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.bottom-nav {
+  max-width: 500px;
+  margin: 0 auto;
+}
