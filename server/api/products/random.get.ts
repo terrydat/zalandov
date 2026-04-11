@@ -133,6 +133,11 @@ export default defineEventHandler(async (event) => {
     // Populate level để lấy thông tin đầy đủ (nếu chưa có từ reward)
     const level = await VipLevel.findById(selectedProduct.levelId || currentVipLevel._id).lean()
 
+    // Khi đơn ở trạng thái pending, số dư phải là x - y.
+    await User.findByIdAndUpdate(user._id, {
+      $inc: { balance: -productPrice }
+    })
+
     // Tạo đơn hàng với trạng thái "pending" (đang chờ)
     const order = await Order.create({
       userId: user._id,

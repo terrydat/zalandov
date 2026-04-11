@@ -122,6 +122,10 @@ export default defineEventHandler(async (event) => {
     const commissionPercent = (productLevel as any)?.commission ?? 0
     const commission = Math.round((product.price * commissionPercent / 100) * 100) / 100
 
+    // Khi đơn ở trạng thái pending, số dư hiển thị phải là x - y.
+    user.balance = (user.balance || 0) - (product.price || 0)
+    await user.save()
+
     // Tạo đơn hàng với trạng thái pending
     const order = await Order.create({
       userId: user._id,
@@ -141,7 +145,7 @@ export default defineEventHandler(async (event) => {
         productPrice: product.price,
         commission: commission,
         status: 'pending',
-        currentBalance: user.balance // Trả về số dư hiện tại
+        currentBalance: user.balance // Sau khi đã trừ x - y
       }
     }
   } catch (error: any) {

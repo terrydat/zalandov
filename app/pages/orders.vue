@@ -191,14 +191,12 @@ const onConfirmOrder = async (order: any) => {
       method: 'POST',
     }) as { success?: boolean; message?: string; data?: any };
 
-    // **LOGIC ĐÚNG:**
-    // Hiển thị bất kỳ thông báo nào từ API trả về
     if (res?.message) {
-      const newStatus = res.data?.status;
-      if (newStatus === 'waiting_deposit') {
-        toast.info(res.message); // Dùng màu xanh dương cho thông báo "chờ"
+      const requiresTopUp = Boolean(res.data?.requiresTopUp);
+      if (requiresTopUp) {
+        toast.error(res.message);
       } else {
-        toast.success(res.message); // Dùng màu xanh lá cho "thành công"
+        toast.success(res.message);
       }
     }
     await fetchOrders(); // Luôn tải lại danh sách

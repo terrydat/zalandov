@@ -232,8 +232,13 @@ const handleOrder = async () => {
     })
 
     if (response.success) {
-      toast.success('Gửi hàng thành công!')
-      closeProductModal()
+      const requiresTopUp = Boolean((response as any)?.data?.requiresTopUp)
+      if (requiresTopUp) {
+        toast.error((response as any)?.message || 'Số dư không đủ')
+      } else {
+        toast.success((response as any)?.message || 'Gửi hàng thành công!')
+        closeProductModal()
+      }
       // Reload lại số đơn trong ngày
       await loadUserOrdersInfo()
     }
